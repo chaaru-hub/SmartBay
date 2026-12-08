@@ -10,3 +10,4 @@ admin-apk/.gradle
 android/local.properties
 admin-apk/local.properties
 *.apk
+!public/downloads/*.apk
