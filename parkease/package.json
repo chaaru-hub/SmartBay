@@ -1,0 +1,36 @@
+{
+  "name": "parkflow",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:admin": "vite --mode admin",
+    "build": "vite build",
+    "build:admin": "vite build --mode admin --outDir dist-admin",
+    "preview": "vite preview",
+    "dev:phone": "vite --mode phone",
+    "apk": "powershell -ExecutionPolicy Bypass -File build-apk.ps1",
+    "apk:admin": "powershell -ExecutionPolicy Bypass -File build-admin-apk.ps1"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "@vitejs/plugin-basic-ssl": "^2.1.0",
+    "framer-motion": "^12.23.0",
+    "html5-qrcode": "^2.3.8",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.8.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.0",
+    "@tailwindcss/vite": "^4.1.11",
+    "@vitejs/plugin-react": "^5.0.0",
+    "tailwindcss": "^4.1.11",
+    "vite": "^7.1.0"
+  }
+}

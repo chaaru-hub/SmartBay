@@ -1,0 +1,27 @@
+# dependencies and builds
+node_modules/
+dist/
+dist-admin/
+*.apk
+
+# local secrets (keep .env.example / .env.demo / .env.admin: they hold no keys)
+.env
+.env.local
+.env.*.local
+
+# Android build output and machine-specific files
+**/android/app/build/
+**/android/.gradle/
+**/android/build/
+**/admin-apk/app/build/
+**/admin-apk/.gradle/
+**/admin-apk/build/
+**/local.properties
+**/capacitor-cordova-android-plugins/build/
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

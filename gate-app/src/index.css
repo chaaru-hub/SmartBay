@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-brand-200: #a5f3fc;
+  --color-brand-300: #67e8f9;
+  --color-brand-400: #22d3ee;
+  --color-brand-500: #06b6d4;
+
+  /* gate app surfaces (from the redesign) */
+  --color-bg: #0a0c10;
+  --color-panel: #11151a;
+  --color-panel-2: #171c22;
+  --color-line: #1f262e;
+  --color-mute: #8b95a1;
+  --color-go: #4ade80;
+  --color-warn: #f5a524;
+}
+
+html { color-scheme: dark; }
+html, body, #root { height: 100%; }
+body {
+  @apply bg-bg text-slate-100 font-sans antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+button { cursor: pointer; }
+
+@utility panel {
+  @apply rounded-[28px] border border-line bg-panel;
+}
+@utility field {
+  @apply w-full rounded-2xl border border-line bg-panel px-5 py-4 text-[17px] text-white placeholder:text-slate-500 outline-none transition focus:border-brand-400/70;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-[20px] px-6 py-4 text-[17px] font-semibold transition active:scale-[0.98] disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand-400 text-[#06222a];
+}
+@utility btn-outline {
+  @apply btn border border-line text-white;
+}
+@utility chip {
+  @apply shrink-0 rounded-full border border-line px-4 py-2.5 text-[14px] font-semibold text-slate-200 transition;
+}
+
+/* html5-qrcode draws its own box; keep the video filling our frame and hide its overlay */
+#reader video { width: 100% !important; height: 100% !important; object-fit: cover; }
+#reader #qr-shaded-region { display: none !important; }

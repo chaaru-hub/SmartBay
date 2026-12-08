@@ -1,0 +1,9 @@
+{
+  "appId": "com.parkflow.app",
+  "appName": "ParkFlow",
+  "webDir": "dist",
+  "backgroundColor": "#000000",
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}

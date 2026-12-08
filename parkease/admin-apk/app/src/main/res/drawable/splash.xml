@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- launch screen: black with the ParkFlow mark -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@android:color/black" />
+    <item android:drawable="@drawable/ic_parkflow_fg" android:width="160dp" android:height="160dp" android:gravity="center" />
+</layer-list>

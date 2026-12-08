@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-admin
+.env
+.env.local
+android/app/build
+admin-apk/app/build
+android/.gradle
+admin-apk/.gradle
+android/local.properties
+admin-apk/local.properties
+*.apk
