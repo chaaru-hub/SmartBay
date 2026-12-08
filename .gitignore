@@ -3,6 +3,8 @@ node_modules/
 dist/
 dist-admin/
 *.apk
+# ...except the copies the website serves for download
+!parkease/public/downloads/*.apk
 
 # local secrets (keep .env.example / .env.demo / .env.admin: they hold no keys)
 .env
