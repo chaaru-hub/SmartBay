@@ -6,17 +6,13 @@ Smart parking pre-booking: customers reserve a bay before they leave, pay via a 
 
 **Stack:** React + Vite · Tailwind CSS v4 · Framer Motion · Supabase (Postgres, Storage, Realtime) · Vercel
 
-## Status
+Live at https://smartbay-rho.vercel.app. See the [main README](../README.md) for the whole project (web app, Android apps, gate scanner).
 
-| Step | State |
-|---|---|
-| 1. Project setup + full frontend (mock data) | ✅ done |
-| 2. Database (Supabase tables + RLS) | ⏳ next |
-| 3. Wire customer / payment / admin flows to Supabase | ⏳ |
-| 4. Realtime via Supabase channels | ⏳ |
-| 5. Google auth (Supabase Auth) | ⏳ last |
+## Backends
 
-The frontend currently runs on a **mock backend** (`src/lib/api.js`) that stores data in `localStorage` and syncs across browser tabs, so every flow can be tried without a server. The Supabase version will keep the same function signatures.
+`src/lib/api.js` picks the data layer from `.env`:
+- `VITE_USE_MOCK=false`: **Supabase** (`api.supabase.js`), used by the live site.
+- `VITE_USE_MOCK=true`: a **mock backend** (`api.mock.js`) that stores data in `localStorage` and syncs across browser tabs, so every flow can be tried without a server. Both expose the same functions.
 
 ## Run locally
 
