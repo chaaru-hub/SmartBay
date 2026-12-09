@@ -31,6 +31,19 @@
           "value": "attachment; filename=\"ParkFlow-Admin.apk\""
         }
       ]
+    },
+    {
+      "source": "/downloads/ParkFlow-Gate.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"ParkFlow-Gate.apk\""
+        }
+      ]
     }
   ]
 }

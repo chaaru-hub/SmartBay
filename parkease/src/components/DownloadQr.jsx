@@ -7,14 +7,20 @@ import { APPS, AndroidLogo, OPEN_DOWNLOAD, apkLink, hasPublicApk } from '../lib/
  *  (see onDownloadClick): scan the QR with an Android phone to get the APK there. */
 export default function DownloadQr() {
   const [open, setOpen] = useState(false)
-  const [which, setWhich] = useState('customer') // 'customer' | 'admin'
+  const [which, setWhich] = useState('customer') // 'customer' | 'admin' | 'gate'
   const [copied, setCopied] = useState(false)
   const [isPublic, setIsPublic] = useState(null) // null = still checking
   const APP = APPS[which] ?? APPS.customer
   const admin = which === 'admin'
+  const gate = which === 'gate'
+  const title = admin ? 'Get the admin app' : gate ? 'Get the gate app' : 'Scan to download'
+  const blurb = admin ? 'Scan with a staff phone to download ParkFlow Admin. Signing in still needs an admin account.'
+    : gate ? 'Scan with the phone at the gate to download the ParkFlow Gate scanner. Gate staff sign in with an admin account.'
+    : "Point your Android phone's camera at the code to download the APK."
+  const glow = admin ? 'shadow-amber-400/60' : gate ? 'shadow-emerald-400/60' : 'shadow-brand-400/60'
 
   useEffect(() => {
-    const show = (e) => { setWhich(e.detail === 'admin' ? 'admin' : 'customer'); setIsPublic(null); setCopied(false); setOpen(true) }
+    const show = (e) => { setWhich(APPS[e.detail] ? e.detail : 'customer'); setIsPublic(null); setCopied(false); setOpen(true) }
     window.addEventListener(OPEN_DOWNLOAD, show)
     return () => window.removeEventListener(OPEN_DOWNLOAD, show)
   }, [])
@@ -63,12 +69,10 @@ export default function DownloadQr() {
             <div className="mx-auto flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pl-1.5 pr-3 text-xs font-medium text-slate-300">
               <AndroidLogo className="h-5 w-5" /> {APP.name} for Android
             </div>
-            <h2 id="dl-title" className="mt-4 font-display text-2xl font-semibold text-white">{admin ? 'Get the admin app' : 'Scan to download'}</h2>
-            <p className="mt-1 text-sm text-slate-400">
-              {admin ? 'Scan with a staff phone to download ParkFlow Admin. Signing in still needs an admin account.' : "Point your Android phone's camera at the code to download the APK."}
-            </p>
+            <h2 id="dl-title" className="mt-4 font-display text-2xl font-semibold text-white">{title}</h2>
+            <p className="mt-1 text-sm text-slate-400">{blurb}</p>
 
-            <div className={`mx-auto mt-6 w-fit rounded-2xl bg-white p-4 shadow-[0_0_50px_-12px] ${admin ? 'shadow-amber-400/60' : 'shadow-brand-400/60'}`}>
+            <div className={`mx-auto mt-6 w-fit rounded-2xl bg-white p-4 shadow-[0_0_50px_-12px] ${glow}`}>
               {isPublic === null ? (
                 <div className="grid h-[200px] w-[200px] place-items-center text-xs text-slate-500">Loading…</div>
               ) : (

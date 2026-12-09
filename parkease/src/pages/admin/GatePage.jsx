@@ -8,12 +8,32 @@ import { gateScan } from '../../lib/api'
 import { bayLabel, LEVEL_NAMES, levelIndex } from '../../lib/slots'
 import { useNow } from '../../hooks/useNow'
 import { useSettings } from '../../hooks/useSettings'
+import { APPS, AndroidLogo, onDownloadClick } from '../../lib/app'
 import { computeOverstay, simulateUnits } from '../../lib/pricing'
 import { formatINR } from '../../lib/format'
 import { AdminHeader, Bay, btn, Card, clock, poster } from './AdminUI'
 import CheckoutModal from './CheckoutModal'
 
 const READER_ID = 'admin-gate-reader'
+
+/** "Get the gate app": on a computer it opens a QR (scan it with the gate phone), on a phone it downloads the APK. */
+function GetGateApp() {
+  const a = APPS.gate
+  return (
+    <a href={a.url} download onClick={(e) => onDownloadClick(e, 'gate')}
+      className="flex items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.05] p-4 text-left transition hover:border-emerald-400/50 hover:bg-emerald-400/10">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-black/40"><AndroidLogo className="h-6 w-6" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-white">Get the gate app</span>
+        <span className="block text-xs text-slate-400">{a.name} scanner for Android · v{a.version} · {a.size}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-ink-950">
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" /></svg>
+        <span className="max-sm:hidden">Show QR</span><span className="sm:hidden">Download</span>
+      </span>
+    </a>
+  )
+}
 const today = (d) => d && new Date(d).toDateString() === new Date().toDateString()
 
 /** Gate: scan passes on the left; last result, today's numbers and the cars inside on the right. */
@@ -59,6 +79,8 @@ export default function GatePage({ bookings, logs, signOut, reload }) {
             <Stat k="Exited today" v={exited} tone="text-white" />
             <Stat k="Rejected" v={rejected} tone="text-rose-400" />
           </div>
+
+          <GetGateApp />
 
           <Card className="p-6">
             <div className="mb-4 flex items-baseline justify-between">
