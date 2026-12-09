@@ -23,7 +23,12 @@ export const PUBLIC_APK_URL = publicApkUrl(APP)
 
 /** Is this APK uploaded to the public folder yet? (checked once per app, then remembered) */
 const publicChecks = {}
+const onLocalhost = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)
+
 export function hasPublicApk(app = APP) {
+  // the live site's own copy already works on any network and is always the newest build,
+  // so the Supabase copy is only a fallback for the local dev server
+  if (!onLocalhost()) return Promise.resolve(false)
   const url = publicApkUrl(app)
   publicChecks[app.file] ??= url
     ? fetch(url, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok).catch(() => false)
@@ -38,9 +43,12 @@ export function hasPublicApk(app = APP) {
 export function apkLink(isPublic = false, app = APP) {
   if (isPublic) return { href: publicApkUrl(app), public: true, local: false, lan: false }
   const { protocol, hostname, port } = window.location
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(hostname)
+  const local = onLocalhost()
   const host = local && __LAN_IP__ ? __LAN_IP__ : hostname
-  return { href: `${protocol}//${host}${port ? `:${port}` : ''}${app.url}`, public: false, local, lan: local && !!__LAN_IP__ }
+  const lanIp = /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(hostname) // dev server opened by its Wi-Fi address
+  // a real website (https, public host) can be reached from mobile data or any Wi-Fi
+  const pub = !local && !lanIp && protocol === 'https:'
+  return { href: `${protocol}//${host}${port ? `:${port}` : ''}${app.url}`, public: pub, local, lan: (local && !!__LAN_IP__) || lanIp }
 }
 
 /** Phones download straight away; on a computer we show a QR code to scan with the phone instead.
