@@ -1,5 +1,13 @@
 # SmartBay · ParkFlow
 
+> **Admin login** (admin portal, ParkFlow Admin app and ParkFlow Gate app)
+>
+> | | |
+> |---|---|
+> | Email | `admin.parkflow@gmail.com` |
+> | Password | `admin@2026` |
+> | Sign in at | https://smartbay-rho.vercel.app/admin/login |
+
 _Smart parking pre-booking: reserve a bay before you leave, pay, and drive in with a digital entry card._
 
 **Live site:** https://smartbay-rho.vercel.app
@@ -32,6 +40,98 @@ gate-app/        Stand-alone gate scanner app (scans entry cards at the barrier)
   src/             App.jsx (login, scanner, logs), api.js (Supabase), device.js (sound, vibration, CSV, keep awake)
 ParkFlow page photos/  Screenshots of every page
 design-previews/       Design mock-ups
+```
+
+## How ParkFlow works
+
+### 1. The big picture
+
+```mermaid
+flowchart LR
+    subgraph Users
+        C["🚗 Customer<br/>website or ParkFlow app"]
+        A["🛠️ Admin<br/>admin portal or ParkFlow Admin app"]
+        G["📷 Gate staff<br/>ParkFlow Gate app"]
+    end
+    subgraph Vercel
+        W["ParkFlow website<br/>React + Vite"]
+        D["APK downloads<br/>/downloads/*.apk"]
+    end
+    subgraph Supabase
+        AU["Auth<br/>logins"]
+        DB[("PostgreSQL<br/>bookings · profiles · wallet<br/>gate logs · settings · admins")]
+        RT["Realtime<br/>live updates"]
+        ST["Storage<br/>payment QR image"]
+    end
+    C --> W
+    A --> W
+    C -. scan QR .-> D
+    A -. scan QR .-> D
+    G -. scan QR .-> D
+    W --> AU
+    W -->|RPC functions + RLS| DB
+    G -->|RPC functions| DB
+    W --> ST
+    DB --> RT
+    RT -->|bay map, dashboard, gate refresh instantly| W
+    RT --> G
+```
+
+### 2. Customer: from booking to parking
+
+```mermaid
+flowchart TD
+    S([Open ParkFlow]) --> L{Logged in?}
+    L -- No --> LG[Log in or create account<br/>email + password]
+    LG --> B
+    L -- Yes --> B[Book a slot<br/>vehicle number, date, entry time, hours]
+    B --> M[Pick a free bay on the live lot map<br/>normal · accessible · EV with charging]
+    M --> CB["create_booking<br/>status: awaiting payment<br/>bay held for 15 minutes"]
+    CB --> P{How to pay?}
+    P -- Park Wallet --> WL{Enough balance?}
+    WL -- No --> TU[Top up wallet] --> WL
+    WL -- Yes --> AP
+    P -- UPI QR --> UQ[Scan the car park's UPI QR<br/>enter the payment reference]
+    UQ --> VP["status: verification pending"]
+    VP --> AV{Admin checks the payment}
+    AV -- Verified --> AP
+    AV -- Rejected --> RJ([Booking rejected<br/>with reason])
+    CB -. not paid in 15 min .-> EX([Hold expired<br/>bay released])
+    AP["status: approved"] --> EC[Digital entry card<br/>with entry QR pass]
+    EC --> GE[Gate scans the entry QR]
+    GE --> IN[Car is inside<br/>exit QR appears on the card]
+    IN --> GX[Gate scans the exit QR<br/>or admin checks the car out]
+    GX --> OS{Left after exit time + grace?}
+    OS -- No --> DONE([Checked out · no extra charge])
+    OS -- Yes --> CH["Overstay charge<br/>ceil(late hours) × extra rate"] --> DONE
+```
+
+### 3. Wallet top-up
+
+```mermaid
+flowchart LR
+    R[Customer requests a top-up<br/>pays by UPI, enters reference] --> PD["status: pending"]
+    PD --> AR{Admin reviews}
+    AR -- Approve --> OK([Balance added to the wallet])
+    AR -- Reject --> NO([Top-up rejected])
+```
+
+### 4. Admin and gate
+
+```mermaid
+flowchart TD
+    AL([Admin signs in<br/>email listed in admin_users]) --> DSH[Admin dashboard]
+    DSH --> PAY[Payments<br/>verify or reject UPI payments and top-ups]
+    DSH --> GT[Gate<br/>scan passes, cars inside, check out,<br/>QR to download the gate app]
+    DSH --> SL[Slots<br/>live bay map per level, release holds]
+    DSH --> BK[All bookings<br/>search, filter, check out]
+    DSH --> SET[Settings<br/>rates, grace period, levels and bays,<br/>EV and accessible bays, payment QR]
+    GS([Gate staff open ParkFlow Gate]) --> SC[Scan a pass with the camera]
+    SC --> CK{Valid pass?}
+    CK -- Entry pass --> EN[Car let in · logged · sound + vibration]
+    CK -- Exit pass --> XT[Car let out · checked out · overstay if late]
+    CK -- Invalid / used / wrong time --> DN[Denied · logged with reason]
+    EN & XT & DN --> LOG[Today's gate log<br/>export CSV and share]
 ```
 
 ## Technologies used
