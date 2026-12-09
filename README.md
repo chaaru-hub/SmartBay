@@ -10,8 +10,9 @@ _Smart parking pre-booking: reserve a bay before you leave, pay, and drive in wi
 | Admin portal | https://smartbay-rho.vercel.app/admin/login |
 | Customer Android app | [ParkFlow.apk](https://smartbay-rho.vercel.app/downloads/ParkFlow.apk) |
 | Admin Android app | [ParkFlow-Admin.apk](https://smartbay-rho.vercel.app/downloads/ParkFlow-Admin.apk) |
+| Gate scanner Android app | [ParkFlow-Gate.apk](https://smartbay-rho.vercel.app/downloads/ParkFlow-Gate.apk) |
 
-**Stack:** React 19 · Vite · Tailwind CSS v4 · Framer Motion · Supabase (Postgres, Auth, Storage, Realtime) · Capacitor (Android) · Vercel
+**Stack:** React 19 · Vite 7 · Tailwind CSS v4 · Framer Motion · Supabase (PostgreSQL 17, Auth, Storage, Realtime) · Capacitor 9 (Android) · Vercel. The full list is in [Technologies used](#technologies-used).
 
 ---
 
@@ -28,9 +29,82 @@ parkease/        Main web app (customer site + admin portal) and both Android ap
   admin-apk/       Capacitor project → ParkFlow-Admin.apk (admin only, com.parkflow.admin)
   public/downloads/  The APKs the website serves for download
 gate-app/        Stand-alone gate scanner app (scans entry cards at the barrier) → ParkFlow-Gate.apk
+  src/             App.jsx (login, scanner, logs), api.js (Supabase), device.js (sound, vibration, CSV, keep awake)
 ParkFlow page photos/  Screenshots of every page
 design-previews/       Design mock-ups
 ```
+
+## Technologies used
+
+Versions are the ones installed and used to build the current release.
+
+### Frontend (website, admin portal, and the code inside every APK)
+
+| Technology | Version | What it does in ParkFlow |
+|---|---|---|
+| **React** | 19.3 | The whole user interface: every page, form, lot map and the admin dashboard |
+| **React DOM** | 19.3 | Draws the React app in the browser and Android WebView; portals for pop-ups |
+| **React Router** | 7.18 (`react-router-dom`) | Page addresses (`/book`, `/payment`, `/card`, `/profile`, `/admin`, `/admin/scan`, …), protected routes for customers and admins |
+| **Vite** | 7.3 | Dev server with instant reload, production build, separate build modes: `admin` (admin-only app), `demo` (mock backend), `phone` (HTTPS for testing the camera on a phone) |
+| **@vitejs/plugin-react** | 5.2 | JSX and fast refresh for React in Vite |
+| **@vitejs/plugin-basic-ssl** | 2.1 | Self-signed HTTPS in `phone` mode, so a phone's camera can scan from the dev server |
+| **Tailwind CSS** | 4.3 (`@tailwindcss/vite`) | All styling: dark theme, responsive phone/desktop layouts (`max-lg:`, `sm:` …), design tokens in `src/index.css` |
+| **Framer Motion** | 12.43 | Animations: page and card transitions, pop-ups (download QR, check-out), toasts |
+| **qrcode.react** | 4.2 | Draws QR codes as SVG: entry and exit passes on the entry card, the "scan to download" APK codes |
+| **html5-qrcode** | 2.3.8 | Reads QR codes with the camera: the admin portal's gate scanner and the ParkFlow Gate app |
+| **Google Fonts** | — | Inter (text), Outfit (headings), JetBrains Mono (codes, plates), Bebas Neue (entry card poster type) |
+| **JavaScript (ES modules)** | ES2022+ | App language; plain JS with JSX, no TypeScript |
+| **Web APIs** | — | `localStorage` (saved login, demo database), `sessionStorage` (last booking in this tab), Fetch, Clipboard (copy download link), `CustomEvent` (opens the QR pop-up), `matchMedia` (phone vs desktop layout), `os.networkInterfaces` in the Vite config (Wi-Fi address for the QR on localhost) |
+
+### Backend (Supabase)
+
+| Technology | What it does in ParkFlow |
+|---|---|
+| **Supabase** | Hosted backend: database, logins, file storage and live updates |
+| **@supabase/supabase-js** 2.120 | The client library the website and all three apps use to talk to Supabase |
+| **PostgreSQL 17** | The database. Tables: `profiles`, `bookings`, `wallet_txns`, `gate_logs`, `settings`, `admin_users` |
+| **Row Level Security (RLS)** | Switched on for every table: customers only see their own data; admin-only actions check `is_admin()` |
+| **PL/pgSQL functions (RPC)** | Business logic runs in the database so it can't be bypassed: `create_booking`, `get_busy_slots`, `booking_blocks` (no double-booking), `submit_payment`, `pay_booking_with_wallet`, `request_topup`, `admin_review_topup`, `admin_gate_scan`, `admin_gate_exit`, `admin_log_denied`, `admin_checkout`, `overstay_for` (overstay charge), `admin_release_hold`, `expire_holds` (15-minute hold), `get_booking`, `gen_code` (booking/pass codes), `delete_my_account`, `is_admin` |
+| **Security-definer functions** | Let a customer or admin do one exact action (for example, check a car out) without wider table access |
+| **Triggers** | `on_auth_user_created` → creates the profile for every new account; `bookings_guard_trg` → blocks invalid booking changes; `settings_touch` → updated time; `*_broadcast` triggers → live updates |
+| **Supabase Realtime** | Broadcast channel `slots`: when a booking, gate scan, wallet entry or setting changes, every open screen refreshes at once (bay map, admin dashboard, gate app) |
+| **Supabase Auth** | Email + password accounts for customers and admins; sessions saved on the device and refreshed automatically, so users stay logged in until they log out. Google sign-in is built but switched off ("coming soon") |
+| **Supabase Storage** | Buckets: `payment-qr` (the UPI QR image admins upload), `downloads` (public APK copies), `assets` |
+| **Postgres extensions** | `pgcrypto` and `uuid-ossp` (IDs and random codes), `pg_stat_statements`, `supabase_vault` |
+
+### Android apps (3 APKs)
+
+| Technology | Version | What it does |
+|---|---|---|
+| **Capacitor** | 9.1 (`@capacitor/core`, `@capacitor/android`, `@capacitor/cli`) | Wraps the React web app as a real Android app |
+| **@capacitor/app** | 9.0 | Android back button handling in the customer and admin apps |
+| **@capacitor/filesystem** | 9.0 | Gate app: saves the day's gate log as a CSV file |
+| **@capacitor/share** | 9.0 | Gate app: shares the exported CSV (WhatsApp, email, Drive, …) |
+| **@fontsource** fonts | 5.3 | Gate app: Inter, Space Grotesk and JetBrains Mono bundled inside the APK (works offline) |
+| **Android SDK** | compile/target SDK 37, minimum SDK 26 (Android 8.0+) | Platform the APKs are built for |
+| **Gradle** + **Android Gradle Plugin** | Gradle 9.8, AGP 9.4 | Builds the APKs (`assembleDebug`) |
+| **Java (JBR from Android Studio)** | bundled | Runs Gradle |
+| **Android Studio** | — | Provides the Android SDK and Java used by the build scripts |
+| **PowerShell build scripts** | `build-apk.ps1`, `build-admin-apk.ps1`, `gate-app/build-apk.ps1` | One command builds the web app, syncs it into Android and produces the APK |
+| **Device features** | — | Camera (QR scanning), vibration and sound on scan (`navigator.vibrate`, Web Audio), screen kept awake at the gate (Wake Lock API) |
+
+| App | Package ID | Built from |
+|---|---|---|
+| ParkFlow (customers) | `com.parkflow.app` | `parkease/android` |
+| ParkFlow Admin | `com.parkflow.admin` | `parkease/admin-apk` (admin-only build) |
+| ParkFlow Gate v1.4 | `com.parkflow.gate` | `gate-app/` |
+
+### Hosting, tools and workflow
+
+| Technology | What it does |
+|---|---|
+| **Vercel** | Hosts the website (https://smartbay-rho.vercel.app); every push to `main` builds and deploys automatically |
+| **vercel.json** | Sends every page address to `index.html` (single-page app) and serves the APKs as Android downloads |
+| **GitHub** | Source code: https://github.com/chaaru-hub/SmartBay |
+| **Git** | Version control |
+| **Node.js + npm** | Runs Vite and the build tools (Node 20.19+ required) |
+| **Environment files** | `.env` (Supabase URL and public key), `.env.admin` (admin-only build), `.env.demo` (demo backend) |
+| **Mock backend** (`api.mock.js`) | A full fake backend in `localStorage` so every flow can be tried without Supabase (`npm run dev -- --mode demo`) |
 
 ## Features
 
@@ -45,6 +119,16 @@ design-previews/       Design mock-ups
 - All bookings, check-out with automatic overstay charges
 - Slot management per level, gate scanner, and settings (rates, grace period, payment QR)
 - Phone layout with bottom tabs; a QR on the sign-in page to download the admin app
+- Gate tab: a QR to download the ParkFlow Gate scanner app onto the gate phone
+
+**Gate staff** (ParkFlow Gate app)
+- Scan entry and exit passes with the phone camera; sound and vibration for allowed/denied
+- Today's log of cars in and out, export as CSV and share
+
+**Logins**
+- Everyone stays logged in on their phone and browser until they log out, even after closing the app
+- A device is logged out automatically only if its account has been deleted
+- Google sign-in: coming soon
 
 **Business rules**
 - A bay can't be double-booked for overlapping times
