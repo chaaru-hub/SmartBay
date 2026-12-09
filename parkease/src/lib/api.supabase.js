@@ -33,15 +33,18 @@ function sb() {
 }
 
 async function checkSavedLogin(c) {
-  const { data: { session } } = await c.auth.getSession()
-  if (!session) {
+  const { data: { session }, error: sessionError } = await c.auth.getSession()
+  if (sessionError) return // e.g. no internet while the app wakes up: keep the user logged in
+  if (!session) { // nobody is logged in on this device any more
     if (getCustomer()) setCustomer(null)
+    localStorage.removeItem(ADMIN_KEY)
     return
   }
   const { error } = await c.auth.getUser() // asks the server, not the copy on this device
-  if (error && (error.status === 401 || error.status === 403 || /not exist|not found|invalid|expired/i.test(error.message))) {
+  // only forget the login when the account itself is gone; network or token hiccups never log anyone out
+  if (error && (error.code === 'user_not_found' || /does not exist/i.test(error.message))) {
     await c.auth.signOut({ scope: 'local' }).catch(() => {})
-    sessionStorage.removeItem(ADMIN_KEY)
+    localStorage.removeItem(ADMIN_KEY)
     setCustomer(null)
   }
 }
@@ -232,7 +235,7 @@ const ADMIN_KEY = 'parkflow_admin'
 
 export function getAdminSession() {
   try {
-    return JSON.parse(sessionStorage.getItem(ADMIN_KEY))
+    return JSON.parse(localStorage.getItem(ADMIN_KEY))
   } catch {
     return null
   }
@@ -249,7 +252,7 @@ export async function adminLogin(email, password) {
       throw new Error('This account is not an admin')
     }
     const session = { email: data.user.email, at: Date.now() }
-    sessionStorage.setItem(ADMIN_KEY, JSON.stringify(session))
+    localStorage.setItem(ADMIN_KEY, JSON.stringify(session))
     setCustomer(null) // the customer who was logged in on this device is replaced by the admin
     return session
   } finally {
@@ -258,7 +261,7 @@ export async function adminLogin(email, password) {
 }
 
 export async function adminLogout() {
-  sessionStorage.removeItem(ADMIN_KEY)
+  localStorage.removeItem(ADMIN_KEY)
   await sb().auth.signOut()
 }
 
@@ -380,7 +383,7 @@ async function loadProfile(user) {
 async function refreshCustomer(session, event) {
   if (!session?.user) {
     if (getCustomer()) setCustomer(null)
-    if (event === 'SIGNED_OUT') sessionStorage.removeItem(ADMIN_KEY)
+    if (event === 'SIGNED_OUT') localStorage.removeItem(ADMIN_KEY)
     return
   }
   if (event === 'TOKEN_REFRESHED' && getCustomer()?.id === session.user.id) return
@@ -485,12 +488,12 @@ export async function deleteAccount() {
   const { error } = await sb().rpc('delete_my_account')
   if (error) throw new Error(error.message)
   await sb().auth.signOut().catch(() => {})
-  sessionStorage.removeItem(ADMIN_KEY)
+  localStorage.removeItem(ADMIN_KEY)
   setCustomer(null)
 }
 
 export async function logoutCustomer() {
-  sessionStorage.removeItem(ADMIN_KEY)
+  localStorage.removeItem(ADMIN_KEY)
   await sb().auth.signOut()
   setCustomer(null)
 }
@@ -616,7 +619,7 @@ export async function finishGoogleSignIn() {
       await sb().auth.signOut()
       throw new Error(`${session.user.email} is not an admin account.`)
     }
-    sessionStorage.setItem(ADMIN_KEY, JSON.stringify({ email: session.user.email, at: Date.now() }))
+    localStorage.setItem(ADMIN_KEY, JSON.stringify({ email: session.user.email, at: Date.now() }))
     setCustomer(null)
     return { as: 'admin', next: pending.next || '/admin', customer: null }
   }

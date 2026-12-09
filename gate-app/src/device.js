@@ -6,7 +6,7 @@ import { Capacitor } from '@capacitor/core'
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 
-export const APP_VERSION = '1.3'
+export const APP_VERSION = '1.4'
 
 const PREFS_KEY = 'parkflow_gate_prefs'
 export const DEFAULT_PREFS = { mode: null, beep: true, vibrate: true, torch: false, awake: true }

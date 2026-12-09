@@ -35,13 +35,29 @@ function message(error) {
 }
 function fail(error) { throw new Error(message(error)) }
 
-/** Logged-in admin's email, or null. */
+// remembered on the phone so reopening the app (even before the network is up) stays logged in
+const GATE_ADMIN_KEY = 'parkflow_gate_admin'
+
+/** Logged-in admin's email, or null. Stays logged in until "Log out" or the account is removed. */
 export async function currentAdmin() {
   if (!sb) return null
-  const { data } = await sb.auth.getSession()
-  if (!data.session) return null
-  const { data: ok } = await sb.rpc('is_admin')
-  return ok ? data.session.user.email : null
+  const { data, error: sessionError } = await sb.auth.getSession()
+  const saved = localStorage.getItem(GATE_ADMIN_KEY)
+  if (!data.session) {
+    if (sessionError && saved) return saved // no internet yet: keep the saved login
+    localStorage.removeItem(GATE_ADMIN_KEY)
+    return null
+  }
+  const email = data.session.user.email
+  const { data: ok, error } = await sb.rpc('is_admin')
+  if (error) return saved === email ? email : null // couldn't check right now: trust the saved login
+  if (!ok) { // account is no longer an admin
+    localStorage.removeItem(GATE_ADMIN_KEY)
+    await sb.auth.signOut({ scope: 'local' }).catch(() => {})
+    return null
+  }
+  localStorage.setItem(GATE_ADMIN_KEY, email)
+  return email
 }
 
 export async function login(email, password) {
@@ -52,10 +68,12 @@ export async function login(email, password) {
     await sb.auth.signOut()
     throw new Error('This account is not an admin.')
   }
+  localStorage.setItem(GATE_ADMIN_KEY, data.user.email)
   return data.user.email
 }
 
 export async function logout() {
+  localStorage.removeItem(GATE_ADMIN_KEY)
   await sb.auth.signOut()
 }
 

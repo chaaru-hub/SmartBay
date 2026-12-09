@@ -258,7 +258,7 @@ export const DEMO_ADMIN = { email: DEMO_EMAIL, password: DEMO_PASSWORD }
 
 export function getAdminSession() {
   try {
-    return JSON.parse(sessionStorage.getItem(SESSION_KEY))
+    return JSON.parse(localStorage.getItem(SESSION_KEY))
   } catch {
     return null
   }
@@ -270,12 +270,12 @@ export async function adminLogin(email, password) {
     throw new Error('Invalid email or password')
   }
   const session = { email: DEMO_EMAIL, at: Date.now() }
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session))
   return session
 }
 
 export async function adminLogout() {
-  sessionStorage.removeItem(SESSION_KEY)
+  localStorage.removeItem(SESSION_KEY)
 }
 
 function requireAdmin() {

@@ -9,7 +9,7 @@ export const APPS = {
   // staff-only app: the admin portal + gate scanner. Signing in still needs an admin account.
   admin: { name: 'ParkFlow Admin', file: 'ParkFlow-Admin.apk', url: '/downloads/ParkFlow-Admin.apk', version: '1.0', size: '4.9 MB', android: '8.0+' },
   // gate scanner for the phone at the barrier (built from gate-app/). Signs in with an admin account.
-  gate: { name: 'ParkFlow Gate', file: 'ParkFlow-Gate.apk', url: '/downloads/ParkFlow-Gate.apk', version: '1.3', size: '5.6 MB', android: '8.0+' },
+  gate: { name: 'ParkFlow Gate', file: 'ParkFlow-Gate.apk', url: '/downloads/ParkFlow-Gate.apk', version: '1.4', size: '5.6 MB', android: '8.0+' },
 }
 export const APP = APPS.customer // minSdkVersion 26 → Android 8.0+
 
