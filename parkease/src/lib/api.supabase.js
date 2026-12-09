@@ -25,8 +25,25 @@ function sb() {
       // never await inside this callback (supabase-js deadlock); refresh the profile afterwards
       setTimeout(() => refreshCustomer(session, event), 0)
     })
+    // The saved login on this device may belong to an account that no longer exists
+    // (deleted, or wiped from the database). Ask Supabase once at start-up and forget it if so.
+    setTimeout(() => checkSavedLogin(client), 0)
   }
   return client
+}
+
+async function checkSavedLogin(c) {
+  const { data: { session } } = await c.auth.getSession()
+  if (!session) {
+    if (getCustomer()) setCustomer(null)
+    return
+  }
+  const { error } = await c.auth.getUser() // asks the server, not the copy on this device
+  if (error && (error.status === 401 || error.status === 403 || /not exist|not found|invalid|expired/i.test(error.message))) {
+    await c.auth.signOut({ scope: 'local' }).catch(() => {})
+    sessionStorage.removeItem(ADMIN_KEY)
+    setCustomer(null)
+  }
 }
 
 /* ---------------- helpers ---------------- */
@@ -222,16 +239,22 @@ export function getAdminSession() {
 }
 
 export async function adminLogin(email, password) {
-  const { data, error } = await sb().auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
-  if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Invalid email or password' : error.message)
-  const { data: isAdmin } = await sb().rpc('is_admin')
-  if (!isAdmin) {
-    await sb().auth.signOut()
-    throw new Error('This account is not an admin')
+  adminSigningIn = true
+  try {
+    const { data, error } = await sb().auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
+    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Invalid email or password' : error.message)
+    const { data: isAdmin } = await sb().rpc('is_admin')
+    if (!isAdmin) {
+      await sb().auth.signOut()
+      throw new Error('This account is not an admin')
+    }
+    const session = { email: data.user.email, at: Date.now() }
+    sessionStorage.setItem(ADMIN_KEY, JSON.stringify(session))
+    setCustomer(null) // the customer who was logged in on this device is replaced by the admin
+    return session
+  } finally {
+    adminSigningIn = false
   }
-  const session = { email: data.user.email, at: Date.now() }
-  sessionStorage.setItem(ADMIN_KEY, JSON.stringify(session))
-  return session
 }
 
 export async function adminLogout() {
@@ -327,11 +350,20 @@ export function getCustomer() {
   }
 }
 
+// things remembered on this device for the person using it; wiped when that person changes
+const PER_USER_SESSION_KEYS = ['parkease_last_booking']
+
 function setCustomer(c) {
+  const before = getCustomer()?.id ?? null
+  if ((c?.id ?? null) !== before) PER_USER_SESSION_KEYS.forEach((k) => sessionStorage.removeItem(k)) // start fresh
   if (c) localStorage.setItem(CUSTOMER_KEY, JSON.stringify(c))
   else localStorage.removeItem(CUSTOMER_KEY)
   window.dispatchEvent(new Event(AUTH_EVENT))
 }
+
+/** The current login belongs to the admin portal, not a customer. */
+let adminSigningIn = false
+const isAdminLogin = (user) => adminSigningIn || (getAdminSession()?.email ?? '').toLowerCase() === (user?.email ?? '').toLowerCase()
 
 async function loadProfile(user) {
   const { data } = await sb().from('profiles').select('id, full_name, phone, email, plate, created_at').eq('id', user.id).maybeSingle()
@@ -352,7 +384,18 @@ async function refreshCustomer(session, event) {
     return
   }
   if (event === 'TOKEN_REFRESHED' && getCustomer()?.id === session.user.id) return
-  setCustomer(await loadProfile(session.user))
+  // admin (staff) accounts sign in to the portal; never show one as a customer account
+  const staff = isAdminLogin(session.user) || (await sb().rpc('is_admin')).data === true
+  if (staff) {
+    if (getCustomer()) setCustomer(null)
+    return
+  }
+  const profile = await loadProfile(session.user)
+  if (isAdminLogin(session.user)) return // admin signed in while the profile was loading
+  // the login may have been dropped meanwhile (account deleted, signed out): don't bring it back
+  const { data: { session: still } } = await sb().auth.getSession()
+  if (still?.user?.id !== session.user.id) return
+  setCustomer(profile)
 }
 
 export function onAuthChange(fn) {
@@ -394,6 +437,10 @@ export async function signIn({ email, password }) {
     if (/invalid login credentials/i.test(error.message)) throw new Error('Wrong email or password')
     if (/not confirmed/i.test(error.message)) throw new Error('This email is not confirmed. Turn off "Confirm email" in Supabase, or confirm it from the dashboard.')
     throw new Error(error.message)
+  }
+  if ((await sb().rpc('is_admin')).data === true) {
+    await sb().auth.signOut({ scope: 'local' })
+    throw new Error('This is a staff account. Sign in on the admin portal instead.')
   }
   const customer = await loadProfile(data.user)
   setCustomer(customer)
@@ -570,6 +617,7 @@ export async function finishGoogleSignIn() {
       throw new Error(`${session.user.email} is not an admin account.`)
     }
     sessionStorage.setItem(ADMIN_KEY, JSON.stringify({ email: session.user.email, at: Date.now() }))
+    setCustomer(null)
     return { as: 'admin', next: pending.next || '/admin', customer: null }
   }
   const customer = await loadProfile(session.user)
