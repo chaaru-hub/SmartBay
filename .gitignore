@@ -27,3 +27,8 @@ dist-admin/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# not part of the project
+.claude/
+design-previews/
+linkedin/
