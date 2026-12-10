@@ -38,7 +38,6 @@ parkease/        Main web app (customer site + admin portal) and both Android ap
   public/downloads/  The APKs the website serves for download
 gate-app/        Stand-alone gate scanner app (scans entry cards at the barrier) → ParkFlow-Gate.apk
   src/             App.jsx (login, scanner, logs), api.js (Supabase), device.js (sound, vibration, CSV, keep awake)
-ParkFlow page photos/  Screenshots of every page
 ```
 
 ## How ParkFlow works
